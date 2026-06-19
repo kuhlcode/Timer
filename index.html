@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sprint Retro Timer</title>
+<style>
+  :root {
+    --bg: #F6F2EC;
+    --ring-track: #E4DDD0;
+    --ring-active: #3F6E5B;
+    --ring-warn: #E8633C;
+    --text-main: #2B2620;
+    --text-muted: #A39C8E;
+    --text-faint: #C2BAAB;
+    --border: #D9D1C2;
+    --white: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    gap: 36px;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ring-active);
+    display: inline-block;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 280px;
+    height: 280px;
+  }
+
+  .ring-wrap svg {
+    transform: rotate(-90deg);
+  }
+
+  .ring-track {
+    stroke: var(--ring-track);
+    fill: transparent;
+    stroke-width: 14;
+  }
+
+  .ring-progress {
+    fill: transparent;
+    stroke-width: 14;
+    stroke-linecap: round;
+    stroke: var(--ring-active);
+    transition: stroke-dashoffset 0.4s linear, stroke 0.3s ease;
+  }
+
+  .ring-progress.warn {
+    stroke: var(--ring-warn);
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .time-display {
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: inherit;
+  }
+
+  .time-display.done {
+    color: var(--ring-warn);
+  }
+
+  .time-display.disabled {
+    cursor: default;
+  }
+
+  .time-input {
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    width: 220px;
+    text-align: center;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    border-bottom: 2px solid var(--ring-active);
+    display: none;
+  }
+
+  .status-block {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .status-main {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .status-main.done {
+    color: var(--ring-warn);
+  }
+
+  .status-sub {
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    color: var(--text-faint);
+  }
+
+  .edit-hint {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 200px;
+    line-height: 1.4;
+    display: none;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #5C5648;
+    padding: 0;
+  }
+
+  .icon-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    background: #FAF8F4;
+  }
+
+  .play-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    border: none;
+    background: var(--ring-active);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--bg);
+    box-shadow: 0 6px 16px rgba(63,110,91,0.35);
+    padding: 0;
+  }
+
+  .play-btn:hover {
+    background: #365e4e;
+  }
+
+  .reset-btn {
+    margin-left: 8px;
+  }
+
+  .presets {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .preset-btn {
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--white);
+    color: #5C5648;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-btn:hover {
+    background: #FAF8F4;
+  }
+
+  .preset-btn.active {
+    border-color: var(--ring-active);
+    background: var(--ring-active);
+    color: var(--bg);
+  }
+
+  svg { display: block; }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">
+    <span class="eyebrow-dot"></span>
+    Sprint Retro Timer
+  </div>
+
+  <div class="ring-wrap">
+    <svg width="280" height="280">
+      <circle class="ring-track" r="133" cx="140" cy="140"></circle>
+      <circle id="ringProgress" class="ring-progress" r="133" cx="140" cy="140"></circle>
+    </svg>
+    <div class="ring-center">
+      <button id="timeDisplay" class="time-display" aria-label="Zeit eingeben">5:00</button>
+      <input id="timeInput" class="time-input" type="text" inputmode="numeric" />
+
+      <div id="statusBlock" class="status-block">
+        <div id="statusMain" class="status-main">Pausiert</div>
+        <div id="statusSub" class="status-sub">Zeit antippen zum Eintippen</div>
+      </div>
+      <div id="editHint" class="edit-hint">MM:SS oder nur Minuten eingeben, dann Enter</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="minusBtn" class="icon-btn" aria-label="30 Sekunden weniger">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+
+    <button id="playPauseBtn" class="play-btn" aria-label="Start">
+      <svg id="playIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-left:2px;"><polygon points="5,3 19,12 5,21"></polygon></svg>
+      <svg id="pauseIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+    </button>
+
+    <button id="plusBtn" class="icon-btn" aria-label="30 Sekunden mehr">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+
+    <button id="resetBtn" class="icon-btn reset-btn" aria-label="Zurücksetzen">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+    </button>
+  </div>
+
+  <div class="presets" id="presets">
+    <button class="preset-btn" data-seconds="60">1 min</button>
+    <button class="preset-btn" data-seconds="180">3 min</button>
+    <button class="preset-btn active" data-seconds="300">5 min</button>
+    <button class="preset-btn" data-seconds="600">10 min</button>
+  </div>
+
+<script>
+  (function () {
+    const RADIUS = 133;
+    const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+    let durationSeconds = 300;
+    let remainingSeconds = 300;
+    let isRunning = false;
+    let isDone = false;
+    let isEditing = false;
+    let intervalId = null;
+
+    const ringProgress = document.getElementById('ringProgress');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const timeInput = document.getElementById('timeInput');
+    const statusBlock = document.getElementById('statusBlock');
+    const statusMain = document.getElementById('statusMain');
+    const statusSub = document.getElementById('statusSub');
+    const editHint = document.getElementById('editHint');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const minusBtn = document.getElementById('minusBtn');
+    const plusBtn = document.getElementById('plusBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+
+    ringProgress.setAttribute('stroke-dasharray', `${CIRCUMFERENCE} ${CIRCUMFERENCE}`);
+
+    function formatTime(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60);
+      const s = totalSeconds % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function parseTimeInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+
+      if (trimmed.includes(':')) {
+        const parts = trimmed.split(':');
+        if (parts.length !== 2) return null;
+        const m = parseInt(parts[0], 10);
+        const s = parseInt(parts[1], 10);
+        if (Number.isNaN(m) || Number.isNaN(s) || s > 59 || s < 0 || m < 0) return null;
+        return m * 60 + s;
+      }
+
+      if (!/^\d+$/.test(trimmed)) return null;
+      return parseInt(trimmed, 10) * 60;
+    }
+
+    function render() {
+      // Ring
+      const progress = durationSeconds > 0 ? (durationSeconds - remainingSeconds) / durationSeconds : 0;
+      const dashOffset = CIRCUMFERENCE * (1 - progress);
+      ringProgress.setAttribute('stroke-dashoffset', dashOffset);
+
+      const isLowTime = remainingSeconds <= 10 && remainingSeconds > 0;
+      ringProgress.classList.toggle('warn', isDone || isLowTime);
+
+      // Time display
+      timeDisplay.textContent = formatTime(remainingSeconds);
+      timeDisplay.classList.toggle('done', isDone);
+      timeDisplay.classList.toggle('disabled', isRunning);
+
+      // Editing state
+      if (isEditing) {
+        timeDisplay.style.display = 'none';
+        timeInput.style.display = 'block';
+        statusBlock.style.display = 'none';
+        editHint.style.display = 'block';
+      } else {
+        timeDisplay.style.display = 'block';
+        timeInput.style.display = 'none';
+        statusBlock.style.display = 'flex';
+        editHint.style.display = 'none';
+
+        statusMain.classList.toggle('done', isDone);
+        if (isDone) {
+          statusMain.textContent = 'Zeit ist um';
+          statusSub.style.display = 'none';
+        } else if (isRunning) {
+          statusMain.textContent = 'Läuft';
+          statusSub.style.display = 'none';
+        } else {
+          statusMain.textContent = 'Pausiert';
+          statusSub.style.display = 'block';
+          statusSub.textContent = 'Zeit antippen zum Eintippen';
+        }
+      }
+
+      // Play/pause icon
+      playIcon.style.display = isRunning ? 'none' : 'block';
+      pauseIcon.style.display = isRunning ? 'block' : 'none';
+      playPauseBtn.setAttribute('aria-label', isRunning ? 'Pause' : 'Start');
+
+      // +/- buttons disabled while running
+      minusBtn.disabled = isRunning;
+      plusBtn.disabled = isRunning;
+
+      // Preset active state
+      presetButtons.forEach((btn) => {
+        const seconds = parseInt(btn.dataset.seconds, 10);
+        btn.classList.toggle('active', seconds === durationSeconds);
+      });
+    }
+
+    function tick() {
+      if (remainingSeconds <= 1) {
+        remainingSeconds = 0;
+        stopRunning();
+        isDone = true;
+      } else {
+        remainingSeconds -= 1;
+      }
+      render();
+    }
+
+    function startRunning() {
+      if (remainingSeconds === 0) return;
+      isDone = false;
+      isRunning = true;
+      intervalId = setInterval(tick, 1000);
+      render();
+    }
+
+    function stopRunning() {
+      isRunning = false;
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+
+    function togglePlayPause() {
+      if (isRunning) {
+        stopRunning();
+        render();
+      } else {
+        startRunning();
+      }
+    }
+
+    function adjustDuration(delta) {
+      if (isRunning) return;
+      durationSeconds = Math.max(30, durationSeconds + delta);
+      remainingSeconds = durationSeconds;
+      isDone = false;
+      render();
+    }
+
+    function selectPreset(seconds) {
+      durationSeconds = seconds;
+      remainingSeconds = seconds;
+      stopRunning();
+      isDone = false;
+      render();
+    }
+
+    function resetTimer() {
+      stopRunning();
+      isDone = false;
+      remainingSeconds = durationSeconds;
+      render();
+    }
+
+    function startEditing() {
+      if (isRunning) return;
+      isEditing = true;
+      timeInput.value = formatTime(remainingSeconds);
+      render();
+      timeInput.focus();
+      timeInput.select();
+    }
+
+    function commitEdit() {
+      const parsed = parseTimeInput(timeInput.value);
+      if (parsed !== null && parsed > 0) {
+        const clamped = Math.min(parsed, 99 * 60 + 59);
+        durationSeconds = clamped;
+        remainingSeconds = clamped;
+        isDone = false;
+      }
+      isEditing = false;
+      render();
+    }
+
+    function cancelEdit() {
+      isEditing = false;
+      render();
+    }
+
+    // Event listeners
+    timeDisplay.addEventListener('click', startEditing);
+
+    timeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        commitEdit();
+      } else if (e.key === 'Escape') {
+        cancelEdit();
+      }
+    });
+    timeInput.addEventListener('blur', commitEdit);
+
+    playPauseBtn.addEventListener('click', togglePlayPause);
+    minusBtn.addEventListener('click', () => adjustDuration(-30));
+    plusBtn.addEventListener('click', () => adjustDuration(30));
+    resetBtn.addEventListener('click', resetTimer);
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => selectPreset(parseInt(btn.dataset.seconds, 10)));
+    });
+
+    render();
+  })();
+</script>
+
+</body>
+</html>
